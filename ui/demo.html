@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>液态玻璃导航组件 · 演示</title>
+  <style>
+    :root {
+      --accent: #0078ff;
+      --ink: #14213a;
+      --muted: #56657d;
+      --line: rgba(81, 107, 145, 0.16);
+      --glass: rgba(255, 255, 255, 0.5);
+      --glass-strong: rgba(255, 255, 255, 0.68);
+      --radius-xl: 30px;
+      --radius-lg: 24px;
+      --font-sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: #eaf1f9;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a { color: inherit; }
+
+    ::selection {
+      color: #fff;
+      background: var(--accent);
+    }
+
+    /* ---------------- 背景：让玻璃有东西可以折射 ---------------- */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(1100px 720px at 8% 0%, #e4f3ff 0%, rgba(228, 243, 255, 0) 62%),
+        radial-gradient(900px 640px at 92% 12%, #ffeadf 0%, rgba(255, 234, 223, 0) 64%),
+        linear-gradient(180deg, #eef5fc 0%, #e7eff9 52%, #edf3fb 100%);
+    }
+
+    .scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(69, 100, 143, 0.16) 1px, transparent 1.3px);
+      background-size: 30px 30px;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent 72%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent 72%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(6px);
+      will-change: transform;
+    }
+
+    .orb-a {
+      top: 10vh;
+      left: -13vw;
+      width: 48vw;
+      height: 48vw;
+      opacity: 0.84;
+      background: radial-gradient(circle at 36% 32%, #7dc1ff 0%, #7790ff 52%, rgba(119, 144, 255, 0) 72%);
+      animation: drift-a 20s ease-in-out infinite alternate;
+    }
+
+    .orb-b {
+      top: -10vw;
+      right: -8vw;
+      width: 36vw;
+      height: 36vw;
+      background: radial-gradient(circle at 42% 42%, #ffd48d 0%, #ff9db8 54%, rgba(255, 157, 184, 0) 73%);
+      animation: drift-b 24s ease-in-out infinite alternate;
+    }
+
+    .orb-c {
+      top: 46vh;
+      left: 54vw;
+      width: 34vw;
+      height: 34vw;
+      opacity: 0.72;
+      background: radial-gradient(circle at 48% 46%, #a5f3df 0%, #66c7f2 54%, rgba(102, 199, 242, 0) 73%);
+      animation: drift-a 26s ease-in-out -7s infinite alternate-reverse;
+    }
+
+    .orb-d {
+      bottom: -16vw;
+      left: 2vw;
+      width: 32vw;
+      height: 32vw;
+      opacity: 0.58;
+      background: radial-gradient(circle at 46% 44%, #d7b8ff 0%, #a6a0ff 52%, rgba(166, 160, 255, 0) 72%);
+      animation: drift-b 28s ease-in-out -10s infinite alternate;
+    }
+
+    @keyframes drift-a {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(5vw, 5vh, 0) scale(1.08); }
+    }
+
+    @keyframes drift-b {
+      from { transform: translate3d(0, 0, 0) scale(1.04); }
+      to { transform: translate3d(-4vw, 4vh, 0) scale(0.96); }
+    }
+
+    /* ---------------- 顶部唤出提示 ---------------- */
+    .top-hint {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      z-index: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      max-width: calc(100vw - 32px);
+      padding: 8px 15px;
+      color: #3d5272;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-radius: 999px;
+      box-shadow: 0 8px 28px rgba(50, 78, 124, 0.12);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      backdrop-filter: blur(14px) saturate(150%);
+      transform: translateX(-50%);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .top-hint.is-hidden {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+    }
+
+    .top-hint .hint-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 50%;
+      box-shadow: 0 2px 7px rgba(32, 64, 120, 0.12);
+    }
+
+    @media (hover: none) {
+      .top-hint { display: none; }
+    }
+
+    /* ---------------- 页面基础 ---------------- */
+    main {
+      width: min(1160px, calc(100% - 56px));
+      margin: 0 auto;
+      padding: 108px 0 154px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      color: #376094;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      flex: none;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    /* ---------------- Hero ---------------- */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
+      gap: clamp(40px, 6vw, 84px);
+      align-items: center;
+      min-height: min(760px, calc(100vh - 190px));
+      padding: 26px 0 74px;
+      scroll-margin-top: 90px;
+    }
+
+    .hero h1 {
+      margin: 22px 0 0;
+      color: #101d34;
+      font-size: clamp(44px, 4.4vw, 64px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: transparent;
+      background: linear-gradient(100deg, #0078ff 4%, #6a5cff 52%, #ff6f91 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .lede {
+      max-width: 35em;
+      margin: 26px 0 0;
+      color: #344966;
+      font-size: 16px;
+      line-height: 1.9;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 0 22px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      text-decoration: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn:focus-visible,
+    .swatch:focus-visible,
+    .copy-btn:focus-visible,
+    .range:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent) 42%, white);
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: #0d1b31;
+      box-shadow: 0 12px 28px rgba(13, 27, 49, 0.22);
+    }
+
+    .btn-primary:hover { box-shadow: 0 16px 34px rgba(13, 27, 49, 0.28); }
+    .btn-primary span { font-size: 17px; line-height: 1; }
+
+    .btn-ghost {
+      color: #20324e;
+      background: rgba(255, 255, 255, 0.5);
+      border-color: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 8px 24px rgba(49, 78, 124, 0.08);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.74);
+      box-shadow: 0 12px 28px rgba(49, 78, 124, 0.13);
+    }
+
+    .btn-small {
+      min-height: 40px;
+      padding: 0 17px;
+      font-size: 12px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 28px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .chips li {
+      padding: 6px 11px;
+      color: #4a5e7d;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 999px;
+    }
+
+    .specimen {
+      position: relative;
+      padding: 20px;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.3));
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 32px 80px rgba(61, 88, 140, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .specimen-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 0 4px;
+      color: #536887;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+    }
+
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #2c765f;
+    }
+
+    .live i {
+      display: block;
+      width: 6px;
+      height: 6px;
+      background: #20b58b;
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px rgba(32, 181, 139, 0.16);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .specimen-glass {
+      position: relative;
+      display: grid;
+      place-items: center;
+      height: 268px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 22% 24%, #ffe6a8 0%, rgba(255, 230, 168, 0) 34%),
+        radial-gradient(circle at 82% 82%, #69d8ee 0%, rgba(105, 216, 238, 0) 42%),
+        linear-gradient(135deg, #67a8ff 0%, #9d8dff 46%, #ff9fb0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.46);
+      border-radius: 22px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44);
+    }
+
+    .specimen-glass::before,
+    .specimen-glass::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .specimen-glass::before {
+      top: -42px;
+      right: -34px;
+      width: 170px;
+      height: 170px;
+      border: 34px solid rgba(255, 255, 255, 0.21);
+    }
+
+    .specimen-glass::after {
+      bottom: -56px;
+      left: -28px;
+      width: 150px;
+      height: 150px;
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .specimen-arc {
+      position: absolute;
+      inset: 24px;
+      border: 1px dashed rgba(255, 255, 255, 0.32);
+      border-radius: 18px;
+    }
+
+    .specimen-tile {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 72%;
+      min-height: 124px;
+      padding: 20px;
+      color: #fff;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.58);
+      border-radius: 26px;
+      box-shadow: 0 20px 42px rgba(42, 42, 112, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      -webkit-backdrop-filter: blur(16px) saturate(170%);
+      backdrop-filter: blur(16px) saturate(170%);
+      text-shadow: 0 1px 12px rgba(31, 42, 100, 0.25);
+      animation: float-tile 6s ease-in-out infinite alternate;
+    }
+
+    .specimen-tile small {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      opacity: 0.82;
+    }
+
+    .specimen-tile strong {
+      font-size: clamp(20px, 2.2vw, 27px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .specimen-tile span {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      opacity: 0.9;
+    }
+
+    @keyframes float-tile {
+      from { transform: translateY(3px) rotate(-1.8deg); }
+      to { transform: translateY(-5px) rotate(1.4deg); }
+    }
+
+    .specimen-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .specimen-stats div {
+      padding: 11px 7px 10px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      border-radius: 14px;
+    }
+
+    .specimen-stats span {
+      display: block;
+      margin-bottom: 4px;
+      color: #647793;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .specimen-stats strong {
+      color: #1c2f4d;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* ---------------- 通用 Section ---------------- */
+    .section {
+      padding: 72px 0 0;
+      scroll-margin-top: 86px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .section-no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      flex: none;
+      margin-top: 3px;
+      color: #1f3b65;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 14px;
+      box-shadow: 0 8px 22px rgba(48, 77, 124, 0.09);
+    }
+
+    .section-head h2 {
+      margin: 7px 0 0;
+      color: #13213a;
+      font-size: clamp(28px, 3.2vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.2;
+    }
+
+    /* ---------------- 特性卡片 ---------------- */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      position: relative;
+      padding: 26px 25px 24px;
+      overflow: hidden;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.32));
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 16px 42px rgba(56, 83, 131, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      backdrop-filter: blur(16px) saturate(135%);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 52px rgba(56, 83, 131, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .feature-card .f-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      margin-bottom: 20px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(43, 74, 124, 0.1);
+    }
+
+    .feature-card h3 {
+      margin: 0 0 10px;
+      color: #182b49;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .feature-card p {
+      margin: 0 0 20px;
+      color: #52647f;
+      font-size: 13.5px;
+      line-height: 1.8;
+    }
+
+    .feature-card code {
+      display: inline-block;
+      max-width: 100%;
+      padding: 6px 10px;
+      overflow-wrap: anywhere;
+      color: #2d4e7f;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.5;
+      background: rgba(223, 236, 251, 0.7);
+      border: 1px solid rgba(185, 209, 238, 0.55);
+      border-radius: 8px;
+    }
+
+    /* ---------------- 调校台 ---------------- */
+    .tuning-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(250px, 0.65fr);
+      gap: 28px;
+      padding: clamp(22px, 3vw, 34px);
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.36));
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 24px 64px rgba(55, 83, 132, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .tuner h3 {
+      margin: 0 0 7px;
+      color: #172b49;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .tuner > p {
+      margin: 0 0 24px;
+      color: #5c6d87;
+      font-size: 12.5px;
+      line-height: 1.8;
+    }
+
+    .controls {
+      display: grid;
+      gap: 22px;
+    }
+
+    .control {
+      display: block;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .control-top b {
+      color: #213653;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .control-top code {
+      margin-left: 7px;
+      color: #7587a1;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .control output {
+      min-width: 58px;
+      padding: 4px 9px;
+      color: #1f3f6e;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 9px;
+      box-shadow: 0 4px 12px rgba(50, 79, 127, 0.07);
+    }
+
+    .range {
+      --fill: 50%;
+      display: block;
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .range::-webkit-slider-runnable-track {
+      height: 5px;
+      background: linear-gradient(90deg, var(--accent) 0 var(--fill), rgba(92, 116, 153, 0.2) var(--fill) 100%);
+      border-radius: 999px;
+    }
+
+    .range::-moz-range-track {
+      height: 5px;
+      background: rgba(92, 116, 153, 0.2);
+      border-radius: 999px;
+    }
+
+    .range::-moz-range-progress {
+      height: 5px;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .range::-webkit-slider-thumb {
+      width: 21px;
+      height: 21px;
+      margin-top: -8px;
+      background: #fff;
+      border: 6px solid var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 5px 13px rgba(26, 50, 96, 0.24);
+      -webkit-appearance: none;
+      appearance: none;
+      transition: transform 0.15s ease;
+    }
+
+    .range::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      background: #fff;
+      border: 6px solid var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 5px 13px rgba(26, 50, 96, 0.24);
+    }
+
+    .range:hover::-webkit-slider-thumb,
+    .range:focus-visible::-webkit-slider-thumb {
+      transform: scale(1.12);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .switch-copy b {
+      display: block;
+      margin-bottom: 3px;
+      color: #213653;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .switch-copy span {
+      color: #6b7c96;
+      font-size: 11.5px;
+      line-height: 1.6;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      width: 46px;
+      height: 27px;
+      flex: none;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .switch i {
+      position: absolute;
+      inset: 0;
+      background: rgba(98, 118, 151, 0.3);
+      border-radius: 999px;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .switch i::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 21px;
+      height: 21px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 3px 8px rgba(24, 44, 82, 0.22);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch input:checked + i {
+      background: var(--accent);
+      box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 34%, transparent);
+    }
+
+    .switch input:checked + i::after { transform: translateX(19px); }
+    .switch input:focus-visible + i { outline: 3px solid color-mix(in srgb, var(--accent) 42%, white); outline-offset: 3px; }
+
+    .tuner-aside {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.74);
+      border-radius: 22px;
+    }
+
+    .palette-head > span {
+      display: block;
+      margin-bottom: 11px;
+      color: #394e6e;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 10px;
+    }
+
+    .swatch {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background: var(--swatch);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      border-radius: 50%;
+      box-shadow: 0 5px 14px rgba(35, 60, 103, 0.16);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .swatch:hover { transform: translateY(-2px) scale(1.04); }
+
+    .swatch[aria-pressed="true"] {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--swatch), 0 7px 16px rgba(35, 60, 103, 0.16);
+    }
+
+    .tip-card {
+      flex: 1;
+      padding: 16px;
+      color: #405674;
+      font-size: 12px;
+      line-height: 1.8;
+      background: rgba(232, 243, 255, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 16px;
+    }
+
+    .tip-card span {
+      display: inline-block;
+      margin-bottom: 7px;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    .tip-card p { margin: 0; }
+
+    .tuner-aside .btn { align-self: flex-start; }
+
+    /* ---------------- 用法 / 代码卡片 ---------------- */
+    .usage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .code-card {
+      min-width: 0;
+      overflow: hidden;
+      color: #dce9ff;
+      background: #0e1a2d;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 26px 60px rgba(17, 34, 64, 0.22);
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 50px;
+      padding: 0 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .code-head .dot {
+      width: 8px;
+      height: 8px;
+      flex: none;
+      border-radius: 50%;
+      background: #ff6b7e;
+    }
+
+    .code-head .dot:nth-child(2) { background: #ffc857; }
+    .code-head .dot:nth-child(3) { background: #4bd6a5; }
+
+    .code-head strong {
+      margin-left: 6px;
+      color: #e8f1ff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .code-head .file {
+      margin-left: auto;
+      color: #7f97ba;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .copy-btn {
+      flex: none;
+      padding: 5px 10px;
+      color: #b8ccec;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .copy-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .code-card pre {
+      max-height: 360px;
+      margin: 0;
+      padding: 20px 20px 22px;
+      overflow: auto;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+      scrollbar-width: thin;
+    }
+
+    .code-card code {
+      display: block;
+      color: #d4e4ff;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.85;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    .usage-notes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .usage-note {
+      padding: 19px 20px;
+      background: rgba(255, 255, 255, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.74);
+      border-radius: 18px;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    .usage-note b {
+      display: block;
+      margin-bottom: 6px;
+      color: #1e3557;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .usage-note p {
+      margin: 0;
+      color: #5a6d89;
+      font-size: 12px;
+      line-height: 1.75;
+    }
+
+    .usage-note code {
+      color: #2a5089;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .usage-note a {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .usage-note a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 22px;
+      color: #73849d;
+      font-size: 11px;
+      line-height: 1.8;
+      text-align: center;
+      border-top: 1px solid rgba(93, 119, 155, 0.16);
+    }
+
+    footer code {
+      color: #405a81;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    /* ---------------- 响应式 ---------------- */
+    @media (max-width: 1000px) {
+      .hero {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        padding-top: 8px;
+        gap: 44px;
+      }
+
+      .specimen { width: min(100%, 560px); }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature-card { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; align-items: start; }
+      .feature-card .f-icon { grid-row: 1 / span 3; margin-bottom: 0; }
+      .feature-card p { margin-bottom: 12px; }
+      .feature-card code { justify-self: start; }
+      .tuning-panel { grid-template-columns: 1fr; }
+      .tuner-aside { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+      .tuner-aside .btn { grid-column: 1 / -1; }
+      .usage-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      main {
+        width: min(100% - 28px, 1160px);
+        padding-top: 92px;
+        padding-bottom: 142px;
+      }
+
+      .top-hint {
+        top: 12px;
+        max-width: calc(100vw - 20px);
+        overflow: hidden;
+        padding: 7px 12px;
+        font-size: 10.5px;
+        text-overflow: ellipsis;
+      }
+
+      /* 窄屏收紧顶部菜单的间距，让 5 个链接无需横向滚动即可全部可见 */
+      #topNav {
+        --lg-height: 54px;
+        --lg-min-width: 0px;
+        --lg-padding-x: 10px;
+        --lg-item-gap: 2px;
+        --lg-font-size: 14px;
+        --lg-lens-height: 38px;
+      }
+
+      .hero h1 { font-size: clamp(38px, 10.6vw, 54px); }
+      .lede { font-size: 14.5px; line-height: 1.85; }
+      .hero-actions { gap: 9px; }
+      .btn { min-height: 46px; padding: 0 18px; font-size: 13px; }
+      .specimen { padding: 14px; border-radius: 24px; }
+      .specimen-glass { height: 220px; }
+      .specimen-tile { width: 80%; min-height: 108px; }
+      .section { padding-top: 56px; }
+      .section-head { gap: 13px; }
+      .section-no { width: 38px; height: 38px; border-radius: 12px; }
+      .feature-card { padding: 21px 20px; }
+      .tuning-panel { padding: 20px 17px; border-radius: 24px; }
+      .tuner-aside { grid-template-columns: 1fr; }
+      .usage-notes { grid-template-columns: 1fr; }
+      .code-head { padding: 0 13px; }
+      .code-card pre { padding: 16px; }
+      .code-card code { font-size: 10.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景光斑：让导航和卡片的 backdrop-filter 有可折射的内容 -->
+  <div class="scene" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+    <span class="orb orb-d"></span>
+  </div>
+
+  <!-- 顶部菜单：auto-hide + 液态镜片，鼠标靠近屏幕顶端时滑下 -->
+  <liquid-glass-nav id="topNav" auto-hide label="演示顶部导航" snap-radius="32" style="--lg-bar-bg: rgba(255, 255, 255, 0.38); --lg-bar-border: rgba(255, 255, 255, 0.72); --lg-bar-shadow: 0 10px 32px rgba(48, 79, 132, 0.16); --lg-bar-shadow-hover: 0 16px 42px rgba(48, 79, 132, 0.22); --lg-lens-bg: rgba(255, 255, 255, 0.5);">
+    <a href="#home" aria-current="page">首页</a>
+    <a href="#features">组件</a>
+    <a href="#tuning">调校</a>
+    <a href="#usage">用法</a>
+    <a href="../index.html">返回站点</a>
+  </liquid-glass-nav>
+
+  <div class="top-hint" id="topHint" aria-hidden="true">
+    <span class="hint-arrow">↑</span>
+    <span>把指针移到屏幕顶端，唤出顶部液态玻璃菜单</span>
+  </div>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>LIQUID GLASS · UI COMPONENT</p>
+        <h1>把光、弹性与<br><em>液态流动</em>装进导航。</h1>
+        <p class="lede">顶部菜单与底部 Dock 共用同一颗“液态镜片”：靠近时磁吸，移动时拉伸回弹，静止时像一块磨砂玻璃。零依赖、单文件，引一段脚本就能用。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#usage">查看快速用法 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="liquid-glass-nav.js" download>下载单文件组件</a>
+        </div>
+        <ul class="chips" aria-label="组件特性">
+          <li>原生 Web Component</li>
+          <li>零依赖</li>
+          <li>半隐藏 · 10px 边缘</li>
+          <li>支持减弱动态效果</li>
+        </ul>
+      </div>
+
+      <aside class="specimen" aria-label="液态镜片参数示意">
+        <div class="specimen-top">
+          <span>LENS / 01</span>
+          <span class="live"><i></i>SPRING LIVE</span>
+        </div>
+        <div class="specimen-glass">
+          <span class="specimen-arc" aria-hidden="true"></span>
+          <div class="specimen-tile">
+            <small>LIQUID LENS</small>
+            <strong>液态镜片</strong>
+            <span>跟随 · 吸附 · 回弹</span>
+          </div>
+        </div>
+        <div class="specimen-stats">
+          <div><span>STIFFNESS</span><strong>0.008</strong></div>
+          <div><span>FRICTION</span><strong>0.90</strong></div>
+          <div><span>SUBSTEP</span><strong>60 Hz</strong></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" id="features">
+      <div class="section-head">
+        <span class="section-no">01</span>
+        <div>
+          <p class="eyebrow">ONE ENGINE, TWO SHAPES</p>
+          <h2>一套物理，两种姿态</h2>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="f-icon" aria-hidden="true">↑</span>
+          <h3>半隐藏顶栏</h3>
+          <p>半隐藏：空闲时只露 10px 玻璃边缘，留一线邀请；指针靠近顶端才整条滑下，离开后自动归位，键盘聚焦时也会展开。</p>
+          <code>&lt;liquid-glass-nav auto-hide&gt;</code>
+        </article>
+        <article class="feature-card">
+          <span class="f-icon" aria-hidden="true">↓</span>
+          <h3>底部 Dock</h3>
+          <p>短胶囊造型，图标在上、文字在下。悬停磁吸、选中高亮和弹性形变，与顶部菜单共用同一套引擎。</p>
+          <code>&lt;liquid-glass-dock&gt;</code>
+        </article>
+        <article class="feature-card">
+          <span class="f-icon" aria-hidden="true">≈</span>
+          <h3>液态物理</h3>
+          <p>速度越大，镜片拉得越长、压得越扁；停止后自动回到标准圆角。默认跟随已提速 1.4×，动画仍按 60Hz 子步长推进，不挑屏幕刷新率。</p>
+          <code>scaleX ≤ 1.5 · scaleY ≥ 0.85</code>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="tuning">
+      <div class="section-head">
+        <span class="section-no">02</span>
+        <div>
+          <p class="eyebrow">LIVE TUNING</p>
+          <h2>现场调校弹簧手感</h2>
+        </div>
+      </div>
+
+      <div class="tuning-panel">
+        <div class="tuner">
+          <h3>弹簧手感</h3>
+          <p>默认跟随已提速 1.4×（刚度与阻尼保持原比例）。数值会实时写入上下两个组件的属性；把“磁吸半径”调小，更容易看到镜片离开链接、直接跟随指针的液态拖尾。</p>
+
+          <div class="controls">
+            <label class="control" for="stiffness">
+              <span class="control-top">
+                <span><b>弹簧刚度</b><code>stiffness</code></span>
+                <output id="stiffnessOut" for="stiffness">0.008</output>
+              </span>
+              <input class="range" id="stiffness" type="range" min="0.003" max="0.03" step="0.001" value="0.008">
+            </label>
+
+            <label class="control" for="friction">
+              <span class="control-top">
+                <span><b>阻尼摩擦</b><code>friction</code></span>
+                <output id="frictionOut" for="friction">0.90</output>
+              </span>
+              <input class="range" id="friction" type="range" min="0.78" max="0.96" step="0.01" value="0.90">
+            </label>
+
+            <label class="control" for="snapRadius">
+              <span class="control-top">
+                <span><b>磁吸半径</b><code>snap-radius</code></span>
+                <output id="snapOut" for="snapRadius">32 px</output>
+              </span>
+              <input class="range" id="snapRadius" type="range" min="0" max="48" step="1" value="32">
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-copy">
+              <b>顶部菜单自动隐藏</b>
+              <span>关闭后会常驻显示，方便和底部 Dock 同时对比。</span>
+            </div>
+            <label class="switch" title="切换顶部菜单自动隐藏">
+              <input id="autoHide" type="checkbox" checked aria-label="顶部菜单自动隐藏">
+              <i aria-hidden="true"></i>
+            </label>
+          </div>
+        </div>
+
+        <aside class="tuner-aside" aria-label="主题与提示">
+          <div>
+            <div class="palette-head"><span>强调色</span></div>
+            <div class="swatches" role="group" aria-label="选择强调色">
+              <button class="swatch" type="button" data-accent="#0078ff" style="--swatch:#0078ff" aria-label="晴空蓝" aria-pressed="true"></button>
+              <button class="swatch" type="button" data-accent="#00a88f" style="--swatch:#00a88f" aria-label="薄荷绿" aria-pressed="false"></button>
+              <button class="swatch" type="button" data-accent="#7357ff" style="--swatch:#7357ff" aria-label="暮光紫" aria-pressed="false"></button>
+              <button class="swatch" type="button" data-accent="#f05a7e" style="--swatch:#f05a7e" aria-label="珊瑚粉" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="tip-card">
+            <span>试一试</span>
+            <p>把指针从底部 Dock 的第一个图标慢慢移到最后一个，再突然滑出 Dock，观察镜片的拉伸、回弹与归位。</p>
+          </div>
+          <button class="btn btn-ghost btn-small" id="resetTuner" type="button">恢复默认参数</button>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="usage">
+      <div class="section-head">
+        <span class="section-no">03</span>
+        <div>
+          <p class="eyebrow">QUICK START</p>
+          <h2>引一次脚本，写普通链接</h2>
+        </div>
+      </div>
+
+      <div class="usage-grid">
+        <article class="code-card">
+          <div class="code-head">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <strong>顶部菜单</strong>
+            <span class="file">index.html</span>
+            <button class="copy-btn" type="button" data-copy="codeTop">复制</button>
+          </div>
+          <pre><code id="codeTop">&lt;script src="ui/liquid-glass-nav.js"&gt;&lt;/script&gt;
+
+&lt;liquid-glass-nav auto-hide label="主导航"&gt;
+  &lt;a href="index.html" aria-current="page"&gt;首页&lt;/a&gt;
+  &lt;a href="html/news.html"&gt;新闻&lt;/a&gt;
+  &lt;a href="html/circle.html"&gt;圈子&lt;/a&gt;
+  &lt;a href="html/data.html"&gt;资源&lt;/a&gt;
+  &lt;a href="html/times.html"&gt;胶囊&lt;/a&gt;
+  &lt;a href="html/user.html"&gt;用户&lt;/a&gt;
+&lt;/liquid-glass-nav&gt;</code></pre>
+        </article>
+
+        <article class="code-card">
+          <div class="code-head">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <strong>底部 Dock</strong>
+            <span class="file">index.html</span>
+            <button class="copy-btn" type="button" data-copy="codeDock">复制</button>
+          </div>
+          <pre><code id="codeDock">&lt;liquid-glass-dock label="快捷导航"&gt;
+  &lt;a href="#home" aria-current="page"&gt;
+    &lt;span class="lg-icon" aria-hidden="true"&gt;⌂&lt;/span&gt;首页
+  &lt;/a&gt;
+  &lt;a href="#features"&gt;
+    &lt;span class="lg-icon" aria-hidden="true"&gt;✦&lt;/span&gt;组件
+  &lt;/a&gt;
+  &lt;a href="#usage"&gt;
+    &lt;span class="lg-icon" aria-hidden="true"&gt;≡&lt;/span&gt;用法
+  &lt;/a&gt;
+&lt;/liquid-glass-dock&gt;
+
+&lt;!-- 图标用 .lg-icon：SVG 或任意单字都可以 --&gt;</code></pre>
+        </article>
+      </div>
+
+      <div class="usage-notes">
+        <div class="usage-note">
+          <b>单文件接入</b>
+          <p>把 <code>liquid-glass-nav.js</code> 放进项目，页面里引一次脚本即可。玻璃材质、弹簧引擎、键盘与触屏兼容都封装在文件内。</p>
+        </div>
+        <div class="usage-note">
+          <b>用变量换肤</b>
+          <p>在组件或 <code>:root</code> 上覆盖 <code>--lg-accent</code>、<code>--lg-bar-bg</code>、<code>--lg-radius</code> 等变量，不用改源码。</p>
+        </div>
+        <div class="usage-note">
+          <b>完整文档</b>
+          <p>属性、CSS 变量、事件和 <code>setActive()</code> 方法都整理在文档里。<br><a href="README.md">查看 README →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      页面内直接演示 <code>ui/liquid-glass-nav.js</code> 的顶部菜单与底部 Dock · 仅使用系统字体与原生 Web Component，无外部依赖。
+    </footer>
+  </main>
+
+  <!-- 底部 Dock：与顶部菜单共用同一颗液态镜片 -->
+  <liquid-glass-dock id="dock" label="演示底部导航" snap-radius="32">
+    <a href="#home" aria-current="page">
+      <svg class="lg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 10.8 12 3.8l8.5 7"></path>
+        <path d="M5.5 9.5V20h13V9.5"></path>
+        <path d="M9.8 20v-5.4h4.4V20"></path>
+      </svg>
+      <span>首页</span>
+    </a>
+    <a href="#features">
+      <svg class="lg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 3 1.6 4.7L18 9.2l-4.4 1.5L12 15.4l-1.6-4.7L6 9.2l4.4-1.5L12 3Z"></path>
+        <path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"></path>
+      </svg>
+      <span>组件</span>
+    </a>
+    <a href="#tuning">
+      <svg class="lg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h8"></path>
+        <circle cx="15" cy="7" r="2.3"></circle>
+        <path d="M17.3 7H20"></path>
+        <path d="M20 17h-8"></path>
+        <circle cx="9" cy="17" r="2.3"></circle>
+        <path d="M6.7 17H4"></path>
+      </svg>
+      <span>调校</span>
+    </a>
+    <a href="#usage">
+      <svg class="lg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19.5v16H7.5A2.5 2.5 0 0 0 5 21.5v-16Z"></path>
+        <path d="M5 19.5A2.5 2.5 0 0 1 7.5 17h12"></path>
+        <path d="M8.6 7.5h7M8.6 11h5"></path>
+      </svg>
+      <span>用法</span>
+    </a>
+    <a href="liquid-glass-nav.js" target="_blank" rel="noopener">
+      <svg class="lg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m8.5 7-5 5 5 5"></path>
+        <path d="m15.5 7 5 5-5 5"></path>
+        <path d="m13.5 5-3 14"></path>
+      </svg>
+      <span>源码</span>
+    </a>
+  </liquid-glass-dock>
+
+  <script src="liquid-glass-nav.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var root = document.documentElement;
+      var topNav = document.getElementById('topNav');
+      var dock = document.getElementById('dock');
+      var hint = document.getElementById('topHint');
+      var autoHide = document.getElementById('autoHide');
+      var swatches = Array.prototype.slice.call(document.querySelectorAll('.swatch'));
+
+      var RESET = {
+        stiffness: 0.008,
+        friction: 0.90,
+        snapRadius: 32,
+        accent: '#0078ff'
+      };
+
+      function setBothAttribute(name, value) {
+        topNav.setAttribute(name, value);
+        dock.setAttribute(name, value);
+      }
+
+      function updateHint() {
+        var auto = topNav.hasAttribute('auto-hide');
+        var open = topNav.classList.contains('lg-open');
+        var scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 80;
+        hint.classList.toggle('is-hidden', !auto || open || scrolled);
+      }
+
+      // 顶部菜单开合时，提示文字同步淡出/恢复
+      new MutationObserver(updateHint).observe(topNav, {
+        attributes: true,
+        attributeFilter: ['class', 'auto-hide']
+      });
+      window.addEventListener('scroll', updateHint, { passive: true });
+      updateHint();
+
+      function bindRange(inputId, outputId, attributeName, resetValue, format) {
+        var input = document.getElementById(inputId);
+        var output = document.getElementById(outputId);
+
+        function paint() {
+          var min = Number(input.min);
+          var max = Number(input.max);
+          var percent = ((Number(input.value) - min) / (max - min)) * 100;
+          input.style.setProperty('--fill', percent + '%');
+          output.textContent = format(Number(input.value));
+        }
+
+        function apply() {
+          setBothAttribute(attributeName, input.value);
+          paint();
+        }
+
+        input.addEventListener('input', apply);
+        paint();
+
+        return {
+          reset: function () {
+            input.value = String(resetValue);
+            apply();
+          }
+        };
+      }
+
+      var stiffness = bindRange('stiffness', 'stiffnessOut', 'stiffness', RESET.stiffness, function (value) {
+        return value.toFixed(3);
+      });
+      var friction = bindRange('friction', 'frictionOut', 'friction', RESET.friction, function (value) {
+        return value.toFixed(2);
+      });
+      var snap = bindRange('snapRadius', 'snapOut', 'snap-radius', RESET.snapRadius, function (value) {
+        return Math.round(value) + ' px';
+      });
+
+      autoHide.addEventListener('change', function () {
+        if (autoHide.checked) topNav.setAttribute('auto-hide', '');
+        else topNav.removeAttribute('auto-hide');
+        updateHint();
+      });
+
+      function setAccent(accent) {
+        root.style.setProperty('--accent', accent);
+        root.style.setProperty('--lg-accent', accent);
+        swatches.forEach(function (button) {
+          button.setAttribute('aria-pressed', button.getAttribute('data-accent') === accent ? 'true' : 'false');
+        });
+      }
+
+      swatches.forEach(function (button) {
+        button.addEventListener('click', function () {
+          setAccent(button.getAttribute('data-accent'));
+        });
+      });
+
+      document.getElementById('resetTuner').addEventListener('click', function () {
+        stiffness.reset();
+        friction.reset();
+        snap.reset();
+        autoHide.checked = true;
+        if (!topNav.hasAttribute('auto-hide')) topNav.setAttribute('auto-hide', '');
+        setAccent(RESET.accent);
+        topNav.setActive(0, { silent: true });
+        dock.setActive(0, { silent: true });
+        updateHint();
+      });
+
+      function legacyCopy(text) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-9999px';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        var copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (error) {
+          copied = false;
+        }
+        document.body.removeChild(area);
+        return copied;
+      }
+
+      function copyText(text, callback) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () {
+            callback(true);
+          }, function () {
+            callback(legacyCopy(text));
+          });
+          return;
+        }
+        callback(legacyCopy(text));
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll('.copy-btn'), function (button) {
+        button.addEventListener('click', function () {
+          var code = document.getElementById(button.getAttribute('data-copy'));
+          if (!code) return;
+          copyText(code.textContent, function (ok) {
+            button.textContent = ok ? '已复制' : '请手动复制';
+            window.setTimeout(function () {
+              button.textContent = '复制';
+            }, 1500);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
